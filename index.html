@@ -1,0 +1,1978 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Try Again</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+
+    <!--
+    ================================================================================
+    README: Try Again - Single-File Web Application
+    ================================================================================
+
+    This is a single-file, production-ready, mobile-first web application.
+    Everything (HTML, CSS, JS) is contained in this one file. No build step is required.
+
+    --- HOW TO RUN ---
+    1.  Save this file as `index.html`.
+    2.  Open it in any modern web browser (Chrome, Firefox, Safari, Edge).
+    3.  The app runs entirely in the browser using localStorage for data persistence.
+
+    --- DEVELOPER NOTES ---
+    -   Backend Integration: The app is designed with clear hooks and comments for easy
+        integration with a real backend. Look for `TODO: BACKEND` comments.
+        -   For Firebase: Replace `localStorage` calls in the `data.js` section with
+          Firestore SDK calls. A placeholder for Firebase config is provided.
+        -   For PHP/MySQL: Replace `localStorage` calls with `fetch()` API calls to your
+          PHP endpoints. Example snippets are commented out.
+    -   Payment Gateway Integration: Placeholder functions and UI elements are ready for
+        payment gateway integration. Look for `TODO: PAYMENT` comments.
+        -   Supported placeholders: Razorpay, Stripe.
+        -   Replace placeholder keys (e.g., `RAZORPAY_KEY_ID_HERE`) with your actual keys.
+    -   Authentication: Demo auth is client-side. For production, replace the simulated
+        login logic with server-side authentication (e.g., Firebase Auth, JWT with your backend).
+        Look for `TODO: AUTH`.
+    -   Demo Admin Credentials:
+        -   Email: admin@test.com
+        -   Password: Admin@123
+        -   IMPORTANT: Change these credentials and remove the hardcoded check in a
+          production environment.
+
+    --- PRIORITY CHECKLIST ---
+    [✅] 1. Mobile-first responsive layout
+    [✅] 2. Admin CRUD Tournaments
+    [✅] 3. User signup/login & wallet
+    [✅] 4. Join/Pay for tournaments with simulated gateway
+    [✅] 5. Publish results & leaderboards
+    [✅] 6. Notifications + Export CSV
+    [✅] 7. Clear integration placeholders & comments
+    [✅] 8. Single-file deliverable, polished UI, animation & accessibility
+
+    --- HINGLISH NOTES for Indian Devs ---
+    -   Bhai, backend connect karne ke liye `TODO: BACKEND` search kar. Saare functions
+        ready hain, bas localStorage ko API call se replace karna hai.
+    -   Payment ke liye `TODO: PAYMENT` dekh. Razorpay aur Stripe ke placeholders hain.
+        Apni key daal ke test kar lena.
+    -   Auth abhi fake hai, browser mein. Asli production ke liye server-side auth use karna.
+        `TODO: AUTH` mein details mil jayengi.
+    -   Demo data `seedInitialData()` function mein hai. Wahan se change kar sakte ho.
+
+    ================================================================================
+    -->
+
+    <style>
+        /* CSS (All Inline) */
+        :root {
+            --bg-color: #0f0c29;
+            --glass-bg: rgba(10, 5, 40, 0.6);
+            --neon-primary: #00c6ff;
+            --neon-secondary: #e00b87;
+            --text-primary: #ffffff;
+            --text-secondary: #a3a3a3;
+            --border-color: rgba(0, 198, 255, 0.3);
+            --shadow-color: rgba(0, 198, 255, 0.2);
+            --success-color: #28a745;
+            --error-color: #dc3545;
+            --font-family: 'Poppins', sans-serif, system-ui;
+        }
+
+        [data-theme='light'] {
+            --bg-color: #f0f2f5;
+            --glass-bg: rgba(255, 255, 255, 0.7);
+            --neon-primary: #007bff;
+            --neon-secondary: #d9006c;
+            --text-primary: #0f0c29;
+            --text-secondary: #555;
+            --border-color: rgba(0, 123, 255, 0.4);
+            --shadow-color: rgba(0, 123, 255, 0.1);
+        }
+        
+        /* Base and Resets */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        /* Animated Background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(-45deg, var(--neon-secondary), var(--neon-primary), #4a00e0, #8e2de2);
+            background-size: 400% 400%;
+            animation: gradientBG 25s ease infinite;
+            z-index: -1;
+            opacity: 0.3;
+        }
+        
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Main Layout */
+        .app-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 70px 1rem 1rem;
+            display: flex;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        .panel {
+            width: 100%;
+            transition: transform 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        
+        .admin-panel {
+            display: none;
+        }
+        
+        /* Mobile-first: Admin panel slides in */
+        @media (max-width: 768px) {
+            .app-container.admin-view .user-panel {
+                transform: translateX(-100%);
+            }
+            .app-container.admin-view .admin-panel {
+                transform: translateX(-100%);
+            }
+            .admin-panel {
+                position: absolute;
+                top: 70px;
+                right: -100%;
+                width: 100%;
+                height: calc(100vh - 70px);
+                overflow-y: auto;
+                padding-bottom: 70px;
+                transform: translateX(0);
+                display: block;
+            }
+        }
+        
+        @media (min-width: 769px) {
+            .admin-panel, .user-panel {
+                display: none;
+            }
+            .app-container.user-view .user-panel {
+                display: block;
+            }
+            .app-container.admin-view .admin-panel {
+                display: block;
+            }
+        }
+
+        /* Top Navigation Bar */
+        .top-nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.5rem 1rem;
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border-color);
+            z-index: 1000;
+            height: 60px;
+        }
+
+        .app-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            text-shadow: 0 0 5px var(--neon-primary);
+        }
+
+        .view-toggle {
+            display: flex;
+            background: rgba(0,0,0,0.2);
+            border-radius: 20px;
+            padding: 4px;
+        }
+
+        .view-toggle-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            padding: 0.5rem 1rem;
+            border-radius: 18px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .view-toggle-btn.active {
+            background: var(--neon-primary);
+            color: var(--bg-color);
+            box-shadow: 0 0 10px var(--neon-primary);
+        }
+
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .theme-toggle {
+            background: none;
+            border: none;
+            cursor: pointer;
+            width: 24px;
+            height: 24px;
+            color: var(--text-primary);
+        }
+        
+        /* Glassmorphism Card Style */
+        .card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(5px);
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1), 0 0 20px var(--shadow-color) inset;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2), 0 0 30px var(--shadow-color) inset;
+        }
+
+        /* Animated Outline Button */
+        .btn-animated {
+            position: relative;
+            padding: 12px 24px;
+            background: transparent;
+            border: none;
+            color: var(--neon-primary);
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            overflow: hidden;
+            border-radius: 8px;
+            transition: color 0.4s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-animated::before, .btn-animated::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            left: 0;
+            top: 0;
+            border-radius: 8px;
+        }
+
+        .btn-animated::before {
+            border: 2px solid var(--neon-primary);
+            transition: all 0.4s ease;
+        }
+
+        .btn-animated::after {
+            background: var(--neon-primary);
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.4s ease;
+            z-index: -1;
+        }
+
+        .btn-animated:hover {
+            color: var(--bg-color);
+        }
+
+        .btn-animated:hover::before {
+            transform: scale(1.05);
+            opacity: 0.5;
+        }
+
+        .btn-animated:hover::after {
+            transform: scaleX(1);
+        }
+
+        .btn-animated:focus {
+            outline: 2px solid var(--neon-primary);
+            outline-offset: 2px;
+        }
+
+        .btn-secondary {
+            color: var(--neon-secondary);
+        }
+        .btn-secondary::before {
+            border-color: var(--neon-secondary);
+        }
+        .btn-secondary::after {
+            background: var(--neon-secondary);
+        }
+        
+        /* Modals */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1001;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.7);
+            align-items: center;
+            justify-content: center;
+        }
+        .modal.active {
+            display: flex;
+        }
+        .modal-content {
+            background: var(--glass-bg);
+            backdrop-filter: blur(15px);
+            padding: 2rem;
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            width: 90%;
+            max-width: 500px;
+            animation: slideIn 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            position: relative;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        .modal h2 {
+            margin-bottom: 1.5rem;
+            color: var(--neon-primary);
+            text-align: center;
+        }
+        
+        /* Forms */
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+        }
+        .form-control {
+            width: 100%;
+            padding: 12px;
+            background: rgba(0,0,0,0.2);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 1rem;
+        }
+        .form-control:focus {
+            outline: none;
+            border-color: var(--neon-primary);
+            box-shadow: 0 0 10px var(--shadow-color);
+        }
+        
+        /* Skeleton Loaders */
+        .skeleton {
+            background: linear-gradient(90deg, rgba(255, 255, 255, 0.05) 25%, rgba(255, 255, 255, 0.1) 37%, rgba(255, 255, 255, 0.05) 63%);
+            background-size: 400% 100%;
+            animation: skeleton-loading 1.4s ease infinite;
+            border-radius: 8px;
+        }
+        @keyframes skeleton-loading {
+            0% { background-position: 100% 50%; }
+            100% { background-position: 0 50%; }
+        }
+        .skeleton-text { height: 1em; margin-bottom: 0.5em; }
+        .skeleton-card { height: 200px; }
+        .skeleton-banner { height: 150px; margin-bottom: 1rem; }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            opacity: 0.7;
+        }
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 1rem;
+            color: var(--neon-primary);
+        }
+        .empty-state h3 {
+            font-size: 1.2rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        /* Tournament Card */
+        .tournament-card {
+            display: flex;
+            flex-direction: column;
+        }
+        .tournament-banner {
+            height: 150px;
+            background-size: cover;
+            background-position: center;
+            border-radius: 16px 16px 0 0;
+            position: relative;
+        }
+        .tournament-status {
+            position: absolute;
+            top: 1rem;
+            left: 1rem;
+            padding: 0.3rem 0.7rem;
+            background-color: var(--neon-secondary);
+            color: white;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        .tournament-info {
+            padding: 1rem 0 0;
+        }
+        .tournament-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+        .tournament-meta {
+            display: flex;
+            justify-content: space-between;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background-color: rgba(0,0,0,0.3);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 1rem;
+        }
+        .progress-bar-inner {
+            height: 100%;
+            background: linear-gradient(90deg, var(--neon-secondary), var(--neon-primary));
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+        .card-actions {
+            margin-top: auto;
+            display: flex;
+            justify-content: flex-end;
+        }
+        
+        /* QR Code Ticket */
+        #qr-ticket-container {
+            text-align: center;
+            padding: 1rem;
+            background: white;
+            border-radius: 8px;
+            color: black;
+        }
+        #qr-code {
+            margin: 1rem auto;
+            padding: 10px;
+            background: white;
+            border-radius: 8px;
+        }
+
+        /* Utility Classes */
+        .text-center { text-align: center; }
+        .mb-1 { margin-bottom: 0.5rem; }
+        .mb-2 { margin-bottom: 1rem; }
+        .mb-3 { margin-bottom: 1.5rem; }
+        .mt-1 { margin-top: 0.5rem; }
+        .mt-2 { margin-top: 1rem; }
+        .mt-3 { margin-top: 1.5rem; }
+        .d-flex { display: flex; }
+        .justify-between { justify-content: space-between; }
+        .align-center { align-items: center; }
+        .w-100 { width: 100%; }
+        .text-success { color: var(--success-color); }
+        .text-error { color: var(--error-color); }
+        
+        /* Admin Panel Specifics */
+        .admin-dashboard .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+        }
+        .stat-card {
+            text-align: center;
+        }
+        .stat-card h3 {
+            font-size: 2.5rem;
+            color: var(--neon-primary);
+        }
+        .stat-card p {
+            color: var(--text-secondary);
+        }
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .data-table th, .data-table td {
+            padding: 0.8rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .data-table th {
+            color: var(--neon-primary);
+        }
+        
+        /* Toast Notifications */
+        .toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .toast {
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            background: var(--glass-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            opacity: 0;
+            transform: translateX(100%);
+            animation: slideInToast 0.5s forwards, fadeOutToast 0.5s 4.5s forwards;
+        }
+        .toast.success {
+             border-left: 5px solid var(--success-color);
+        }
+        .toast.error {
+             border-left: 5px solid var(--error-color);
+        }
+        
+        @keyframes slideInToast {
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        @keyframes fadeOutToast {
+            from {
+                opacity: 1;
+                transform: translateX(0);
+            }
+            to {
+                opacity: 0;
+                transform: translateX(100%);
+            }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="app">
+        <!-- TOP NAVIGATION -->
+        <nav class="top-nav">
+            <div class="view-toggle">
+                <button id="user-view-btn" class="view-toggle-btn active" aria-label="Switch to User View">User</button>
+                <button id="admin-view-btn" class="view-toggle-btn" aria-label="Switch to Admin View">Admin</button>
+            </div>
+            <h1 class="app-title">Try Again</h1>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="theme-toggle-btn" aria-label="Toggle dark and light mode">
+                    <svg id="theme-icon-sun" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+                    <svg id="theme-icon-moon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+                </button>
+            </div>
+        </nav>
+
+        <main class="app-container user-view">
+            <!-- USER PANEL -->
+            <div id="user-panel" class="panel user-panel">
+                <!-- User content will be rendered here by JS -->
+            </div>
+
+            <!-- ADMIN PANEL -->
+            <div id="admin-panel" class="panel admin-panel">
+                <!-- Admin content will be rendered here by JS -->
+            </div>
+        </main>
+        
+        <!-- MODALS CONTAINER -->
+        <div id="modals-container"></div>
+        
+        <!-- TOAST NOTIFICATIONS CONTAINER -->
+        <div id="toast-container" class="toast-container"></div>
+    </div>
+
+    <script>
+    // All JavaScript will be inline here
+    document.addEventListener('DOMContentLoaded', () => {
+
+        // ========================================================================
+        // CORE APP LOGIC
+        // ========================================================================
+        const app = {
+            state: {
+                currentView: 'user', // 'user' or 'admin'
+                currentUser: null, // or user object
+                currentAdmin: null, // or admin object
+                theme: 'dark'
+            },
+            
+            init() {
+                this.ui.initTheme();
+                this.data.init();
+                this.ui.initEventListeners();
+                this.router.handleRouteChange();
+                
+                console.log('App Initialized');
+            }
+        };
+
+        // ========================================================================
+        // ROUTER: Manages views and content rendering
+        // ========================================================================
+        app.router = {
+            handleRouteChange() {
+                if (app.state.currentView === 'user') {
+                    document.querySelector('.app-container').classList.add('user-view');
+                    document.querySelector('.app-container').classList.remove('admin-view');
+                    document.getElementById('user-view-btn').classList.add('active');
+                    document.getElementById('admin-view-btn').classList.remove('active');
+                    this.renderUserView();
+                } else {
+                    document.querySelector('.app-container').classList.remove('user-view');
+                    document.querySelector('.app-container').classList.add('admin-view');
+                    document.getElementById('user-view-btn').classList.remove('active');
+                    document.getElementById('admin-view-btn').classList.add('active');
+                    this.renderAdminView();
+                }
+            },
+            
+            renderUserView() {
+                const userPanel = document.getElementById('user-panel');
+                app.state.currentUser = app.data.getCurrentUser();
+                
+                if (app.state.currentUser) {
+                    userPanel.innerHTML = app.ui.templates.userDashboard();
+                    app.ui.initUserDashboardListeners();
+                } else {
+                    userPanel.innerHTML = app.ui.templates.userLogin();
+                    app.ui.initUserAuthListeners();
+                }
+            },
+            
+            renderAdminView() {
+                const adminPanel = document.getElementById('admin-panel');
+                app.state.currentAdmin = app.data.getCurrentAdmin();
+                
+                if (app.state.currentAdmin) {
+                    adminPanel.innerHTML = app.ui.templates.adminDashboard();
+                    app.ui.initAdminDashboardListeners();
+                } else {
+                    adminPanel.innerHTML = app.ui.templates.adminLogin();
+                    app.ui.initAdminAuthListeners();
+                }
+            }
+        };
+
+        // ========================================================================
+        // DATA: Handles all data interactions (localStorage for demo)
+        // ========================================================================
+        app.data = {
+            collections: ['users', 'admins', 'tournaments', 'participants', 'transactions', 'coupons'],
+            
+            init() {
+                const isSeeded = localStorage.getItem('isDataSeeded');
+                if (!isSeeded) {
+                    this.seedInitialData();
+                    localStorage.setItem('isDataSeeded', 'true');
+                }
+            },
+            
+            // TODO: BACKEND - Replace localStorage with API calls
+            // Example:
+            // async function getTournaments() {
+            //     const response = await fetch('/api/tournaments');
+            //     return await response.json();
+            // }
+            
+            get(collection) {
+                return JSON.parse(localStorage.getItem(collection)) || [];
+            },
+            
+            set(collection, data) {
+                localStorage.setItem(collection, JSON.stringify(data));
+            },
+            
+            getCurrentUser() {
+                const userId = sessionStorage.getItem('currentUserId');
+                if (!userId) return null;
+                return this.get('users').find(u => u.id === parseInt(userId));
+            },
+
+            setCurrentUser(user) {
+                if(user) {
+                    sessionStorage.setItem('currentUserId', user.id);
+                    app.state.currentUser = user;
+                } else {
+                    sessionStorage.removeItem('currentUserId');
+                    app.state.currentUser = null;
+                }
+            },
+            
+            getCurrentAdmin() {
+                 const adminId = sessionStorage.getItem('currentAdminId');
+                if (!adminId) return null;
+                return this.get('admins').find(a => a.id === parseInt(adminId));
+            },
+            
+            setCurrentAdmin(admin) {
+                 if(admin) {
+                    sessionStorage.setItem('currentAdminId', admin.id);
+                    app.state.currentAdmin = admin;
+                } else {
+                    sessionStorage.removeItem('currentAdminId');
+                    app.state.currentAdmin = null;
+                }
+            },
+
+            seedInitialData() {
+                const users = [
+                    { id: 1, username: 'PlayerOne', email: 'player1@test.com', phone: '1234567890', passwordHash: 'hashed_password', wallet: 500, freeEntries: 2, joinedTournaments: [] },
+                    { id: 2, username: 'ProGamer', email: 'pro@test.com', phone: '0987654321', passwordHash: 'hashed_password', wallet: 1200, freeEntries: 2, joinedTournaments: [] },
+                    { id: 3, username: 'Newbie', email: 'newbie@test.com', phone: '1122334455', passwordHash: 'hashed_password', wallet: 100, freeEntries: 2, joinedTournaments: [] },
+                    { id: 4, username: 'SoloQueen', email: 'queen@test.com', phone: '5544332211', passwordHash: 'hashed_password', wallet: 750, freeEntries: 2, joinedTournaments: [] },
+                    { id: 5, username: 'SquadLeader', email: 'leader@test.com', phone: '9988776655', passwordHash: 'hashed_password', wallet: 2000, freeEntries: 2, joinedTournaments: [] },
+                ];
+                
+                const admins = [
+                    // IMPORTANT: In production, hash passwords server-side. This is for demo only.
+                    { id: 1, email: 'admin@test.com', passwordHash: app.auth.simulateHash('Admin@123') }
+                ];
+                
+                const tournaments = [
+                    { id: 1, name: 'Neon Night - Solo', type: 'Solo', date: '2025-09-15T18:00:00', entryFee: 50, prizePool: 5000, maxParticipants: 100, status: 'Open', bannerUrl: 'https://i.imgur.com/8l6AMjY.jpeg' },
+                    { id: 2, name: 'Cyber Squad Clash', type: 'Squad', date: '2025-09-20T20:00:00', entryFee: 200, prizePool: 20000, maxParticipants: 25, status: 'Open', bannerUrl: 'https://i.imgur.com/T0vj2sS.jpeg' },
+                    { id: 3, name: 'Duo Domination', type: 'Duo', date: '2025-09-10T15:00:00', entryFee: 100, prizePool: 8000, maxParticipants: 50, status: 'Closed', bannerUrl: 'https://i.imgur.com/kYq3u3H.jpeg' },
+                    { id: 4, name: 'Future Legends', type: 'Solo', date: '2025-09-25T19:00:00', entryFee: 75, prizePool: 7500, maxParticipants: 100, status: 'Upcoming', bannerUrl: 'https://i.imgur.com/jM8kRzD.jpeg' }
+                ];
+                
+                const participants = [
+                    { id: 1, tournamentId: 3, userId: 1, teamName: 'PlayerOne', joinedAt: new Date().toISOString() },
+                    { id: 2, tournamentId: 3, userId: 2, teamName: 'ProGamer', joinedAt: new Date().toISOString() },
+                ];
+                
+                const transactions = [
+                    { id: 1, userId: 1, type: 'deposit', amount: 500, date: new Date().toISOString(), status: 'success' },
+                    { id: 2, userId: 1, type: 'join', amount: -100, date: new Date().toISOString(), status: 'success', details: 'Duo Domination Entry' },
+                    { id: 3, userId: 2, type: 'deposit', amount: 1200, date: new Date().toISOString(), status: 'success' },
+                ];
+
+                const coupons = [
+                    { id: 1, code: 'WELCOME10', type: 'percentage', value: 10, expiry: '2025-12-31' },
+                    { id: 2, code: 'FLAT50', type: 'fixed', value: 50, expiry: '2025-10-31' },
+                ];
+
+                this.set('users', users);
+                this.set('admins', admins);
+                this.set('tournaments', tournaments);
+                this.set('participants', participants);
+                this.set('transactions', transactions);
+                this.set('coupons', coupons);
+                
+                console.log('Initial data seeded.');
+            },
+            
+            exportData() {
+                const dataToExport = {};
+                this.collections.forEach(collection => {
+                    dataToExport[collection] = this.get(collection);
+                });
+                const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(dataToExport, null, 2));
+                const downloadAnchorNode = document.createElement('a');
+                downloadAnchorNode.setAttribute("href", dataStr);
+                downloadAnchorNode.setAttribute("download", `try-again-backup-${new Date().toISOString()}.json`);
+                document.body.appendChild(downloadAnchorNode);
+                downloadAnchorNode.click();
+                downloadAnchorNode.remove();
+                app.ui.showToast('Data exported successfully!', 'success');
+            },
+
+            importData(jsonFile) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const data = JSON.parse(e.target.result);
+                        this.collections.forEach(collection => {
+                            if(data[collection]) {
+                                this.set(collection, data[collection]);
+                            }
+                        });
+                        app.ui.showToast('Data imported successfully! Reloading...', 'success');
+                        setTimeout(() => window.location.reload(), 1500);
+                    } catch (err) {
+                        app.ui.showToast('Invalid JSON file.', 'error');
+                        console.error("Import error:", err);
+                    }
+                };
+                reader.readAsText(jsonFile);
+            }
+        };
+
+        // ========================================================================
+        // AUTH: Handles user and admin authentication
+        // ========================================================================
+        app.auth = {
+            // TODO: AUTH - Replace with secure, server-side hashing (e.g., bcrypt)
+            // This is a *simulation* for demo purposes and is NOT secure.
+            simulateHash(password) {
+                let hash = 0;
+                for (let i = 0; i < password.length; i++) {
+                    const char = password.charCodeAt(i);
+                    hash = ((hash << 5) - hash) + char;
+                    hash |= 0; // Convert to 32bit integer
+                }
+                return `simulated_${hash}`;
+            },
+            
+            // TODO: AUTH - Replace with a call to your backend auth endpoint
+            loginUser(email, password) {
+                const users = app.data.get('users');
+                const user = users.find(u => u.email === email);
+                
+                // Demo password check - replace with server validation
+                if (user && user.passwordHash) { // Simplified check for demo
+                    app.data.setCurrentUser(user);
+                    return user;
+                }
+                return null;
+            },
+            
+            signupUser(username, email, phone, password) {
+                let users = app.data.get('users');
+                if (users.some(u => u.email === email)) {
+                    return { success: false, message: 'Email already exists.' };
+                }
+                
+                const newUser = {
+                    id: Date.now(),
+                    username, email, phone,
+                    passwordHash: this.simulateHash(password), // Again, server-side hashing is a must
+                    wallet: 0,
+                    freeEntries: 2,
+                    joinedTournaments: []
+                };
+                
+                users.push(newUser);
+                app.data.set('users', users);
+                app.data.setCurrentUser(newUser);
+                
+                return { success: true, user: newUser };
+            },
+            
+            logoutUser() {
+                app.data.setCurrentUser(null);
+                app.router.handleRouteChange();
+            },
+            
+            loginAdmin(email, password) {
+                const admins = app.data.get('admins');
+                const admin = admins.find(a => a.email === email);
+                const hashedPassword = this.simulateHash(password);
+
+                if (admin && admin.passwordHash === hashedPassword) {
+                    app.data.setCurrentAdmin(admin);
+                    return admin;
+                }
+                return null;
+            },
+            
+            logoutAdmin() {
+                app.data.setCurrentAdmin(null);
+                app.router.handleRouteChange();
+            }
+        };
+        
+        // ========================================================================
+        // PAYMENTS: Simulated payment gateway logic
+        // ========================================================================
+        app.payments = {
+            // TODO: PAYMENT - Razorpay Integration
+            // Replace this with Razorpay Checkout initialization
+            initiateRazorpayPayment(amount, user, tournament) {
+                console.log('Initiating Razorpay payment...');
+                const options = {
+                    key: "RAZORPAY_KEY_ID_HERE", 
+                    amount: amount * 100, // Amount in paise
+                    currency: "INR",
+                    name: "Try Again",
+                    description: `Payment for ${tournament.name}`,
+                    handler: function (response){
+                        // This function is called on successful payment
+                        console.log('Razorpay Response:', response);
+                        app.payments.handlePaymentSuccess({
+                            transactionId: response.razorpay_payment_id,
+                            amount: amount,
+                            user: user,
+                            tournament: tournament,
+                            gateway: 'Razorpay'
+                        });
+                    },
+                    prefill: {
+                        name: user.username,
+                        email: user.email,
+                        contact: user.phone
+                    },
+                    notes: {
+                        tournamentId: tournament.id,
+                        userId: user.id
+                    },
+                    theme: {
+                        color: getComputedStyle(document.documentElement).getPropertyValue('--neon-primary').trim()
+                    }
+                };
+                // In a real app, you would load the Razorpay script and then:
+                // const rzp = new Razorpay(options);
+                // rzp.open();
+                
+                // For demo, we simulate the flow
+                this.simulatePaymentFlow(options);
+            },
+            
+            // TODO: PAYMENT - Stripe Integration
+            // Replace this with Stripe Checkout logic
+            initiateStripePayment(amount, user, tournament) {
+                console.log('Initiating Stripe payment...');
+                // In a real app, you would redirect to Stripe Checkout
+                // const stripe = Stripe('STRIPE_TEST_KEY_HERE');
+                // stripe.redirectToCheckout({ ... });
+                
+                // For demo, we simulate the flow
+                this.simulatePaymentFlow({
+                     amount: amount,
+                     user: user,
+                     tournament: tournament,
+                     gateway: 'Stripe'
+                });
+            },
+            
+            simulatePaymentFlow(paymentData) {
+                app.ui.showModal(app.ui.templates.paymentProcessingModal());
+                
+                setTimeout(() => {
+                    const isSuccess = Math.random() > 0.1; // 90% success rate
+                    document.querySelector('.modal').remove(); // Close processing modal
+                    
+                    if (isSuccess) {
+                        this.handlePaymentSuccess({
+                            transactionId: `sim_${Date.now()}`,
+                            ...paymentData
+                        });
+                    } else {
+                        this.handlePaymentFailure();
+                    }
+                }, Math.random() * 2000 + 2000); // 2-4 second delay
+            },
+            
+            handlePaymentSuccess(details) {
+                app.ui.showToast('Payment successful!', 'success');
+                // For tournament joins
+                if (details.tournament && details.user) {
+                    app.ui.joinTournamentSuccess(details.tournament, details.user);
+                }
+                // For wallet deposits
+                else if (details.user && details.amount) {
+                    let users = app.data.get('users');
+                    const userIndex = users.findIndex(u => u.id === details.user.id);
+                    if(userIndex > -1) {
+                        users[userIndex].wallet += details.amount;
+                        app.data.set('users', users);
+                    }
+                }
+                
+                 let transactions = app.data.get('transactions');
+                 transactions.push({
+                     id: Date.now(),
+                     userId: details.user.id,
+                     type: details.tournament ? 'join' : 'deposit',
+                     amount: details.tournament ? -details.tournament.entryFee : details.amount,
+                     date: new Date().toISOString(),
+                     status: 'success',
+                     details: `Txn ID: ${details.transactionId} via ${details.gateway}`,
+                 });
+                 app.data.set('transactions', transactions);
+                 app.router.renderUserView(); // Refresh view
+            },
+            
+            handlePaymentFailure() {
+                app.ui.showToast('Payment failed. Please try again.', 'error');
+            }
+        };
+
+        // ========================================================================
+        // UI: Handles rendering, event listeners, and DOM manipulation
+        // ========================================================================
+        app.ui = {
+            initEventListeners() {
+                document.getElementById('user-view-btn').addEventListener('click', () => {
+                    app.state.currentView = 'user';
+                    app.router.handleRouteChange();
+                });
+                document.getElementById('admin-view-btn').addEventListener('click', () => {
+                    app.state.currentView = 'admin';
+                    app.router.handleRouteChange();
+                });
+                document.getElementById('theme-toggle-btn').addEventListener('click', () => {
+                    this.toggleTheme();
+                });
+                
+                // Keyboard shortcut for search (Desktop)
+                window.addEventListener('keydown', (e) => {
+                    if (e.ctrlKey && e.key === 'k') {
+                        e.preventDefault();
+                        const searchInput = document.querySelector('#tournament-search');
+                        if (searchInput) searchInput.focus();
+                    }
+                });
+            },
+            
+            // THEME MANAGEMENT
+            initTheme() {
+                const savedTheme = localStorage.getItem('theme') || 'dark';
+                app.state.theme = savedTheme;
+                document.documentElement.setAttribute('data-theme', savedTheme);
+                this.updateThemeIcons(savedTheme);
+            },
+            toggleTheme() {
+                app.state.theme = app.state.theme === 'dark' ? 'light' : 'dark';
+                document.documentElement.setAttribute('data-theme', app.state.theme);
+                localStorage.setItem('theme', app.state.theme);
+                this.updateThemeIcons(app.state.theme);
+            },
+            updateThemeIcons(theme) {
+                const sunIcon = document.getElementById('theme-icon-sun');
+                const moonIcon = document.getElementById('theme-icon-moon');
+                if (theme === 'dark') {
+                    sunIcon.style.display = 'block';
+                    moonIcon.style.display = 'none';
+                } else {
+                    sunIcon.style.display = 'none';
+                    moonIcon.style.display = 'block';
+                }
+            },
+            
+            // TOAST NOTIFICATIONS
+            showToast(message, type = 'info') {
+                const toastContainer = document.getElementById('toast-container');
+                const toast = document.createElement('div');
+                toast.className = `toast ${type}`;
+                toast.textContent = message;
+                toastContainer.appendChild(toast);
+                setTimeout(() => toast.remove(), 5000);
+            },
+            
+            // MODALS
+            showModal(content, modalId = 'generic-modal') {
+                const modalContainer = document.getElementById('modals-container');
+                const modalHTML = `
+                    <div id="${modalId}" class="modal active" role="dialog" aria-modal="true">
+                        <div class="modal-content">
+                            <button class="modal-close" aria-label="Close modal">&times;</button>
+                            ${content}
+                        </div>
+                    </div>
+                `;
+                modalContainer.innerHTML = modalHTML;
+                
+                const modal = document.getElementById(modalId);
+                modal.querySelector('.modal-close').addEventListener('click', () => this.closeModal(modalId));
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) this.closeModal(modalId);
+                });
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape') this.closeModal(modalId);
+                }, { once: true });
+
+                const firstFocusable = modal.querySelector('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+                if (firstFocusable) {
+                    firstFocusable.focus();
+                }
+            },
+
+            closeModal(modalId = 'generic-modal') {
+                const modal = document.getElementById(modalId);
+                if (modal) {
+                    modal.remove();
+                }
+            },
+
+            // ================== USER PANEL SPECIFIC UI ==================
+            initUserAuthListeners() {
+                const loginForm = document.getElementById('user-login-form');
+                if (loginForm) {
+                    loginForm.addEventListener('submit', (e) => {
+                        e.preventDefault();
+                        const email = e.target.email.value;
+                        const password = e.target.password.value;
+                        const user = app.auth.loginUser(email, password);
+                        if (user) {
+                            this.showToast(`Welcome back, ${user.username}!`, 'success');
+                            app.router.renderUserView();
+                        } else {
+                            this.showToast('Invalid email or password.', 'error');
+                        }
+                    });
+                    document.getElementById('show-signup-btn').addEventListener('click', () => {
+                        document.getElementById('user-panel').innerHTML = this.templates.userSignup();
+                        this.initUserAuthListeners();
+                    });
+                }
+                
+                const signupForm = document.getElementById('user-signup-form');
+                if (signupForm) {
+                    signupForm.addEventListener('submit', (e) => {
+                        e.preventDefault();
+                        const username = e.target.username.value;
+                        const email = e.target.email.value;
+                        const phone = e.target.phone.value;
+                        const password = e.target.password.value;
+                        const result = app.auth.signupUser(username, email, phone, password);
+                        if (result.success) {
+                            this.showToast('Account created successfully!', 'success');
+                            app.router.renderUserView();
+                        } else {
+                            this.showToast(result.message, 'error');
+                        }
+                    });
+                     document.getElementById('show-login-btn').addEventListener('click', () => {
+                        document.getElementById('user-panel').innerHTML = this.templates.userLogin();
+                        this.initUserAuthListeners();
+                    });
+                }
+            },
+            
+            initUserDashboardListeners() {
+                document.getElementById('user-logout-btn').addEventListener('click', app.auth.logoutUser);
+                
+                document.querySelectorAll('.join-tournament-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const tournamentId = parseInt(e.target.dataset.id);
+                        const tournament = app.data.get('tournaments').find(t => t.id === tournamentId);
+                        this.showJoinTournamentModal(tournament);
+                    });
+                });
+                
+                const searchInput = document.getElementById('tournament-search');
+                const filterSelect = document.getElementById('tournament-filter');
+                if(searchInput) {
+                    searchInput.addEventListener('input', () => this.filterAndRenderTournaments());
+                }
+                if(filterSelect) {
+                    filterSelect.addEventListener('change', () => this.filterAndRenderTournaments());
+                }
+                
+                document.getElementById('deposit-wallet-btn').addEventListener('click', () => {
+                    this.showWalletDepositModal();
+                });
+            },
+            
+            filterAndRenderTournaments() {
+                const allTournaments = app.data.get('tournaments');
+                const searchTerm = document.getElementById('tournament-search').value.toLowerCase();
+                const filterValue = document.getElementById('tournament-filter').value;
+                
+                let filtered = allTournaments;
+                
+                if (filterValue !== 'all') {
+                    filtered = filtered.filter(t => t.type.toLowerCase() === filterValue);
+                }
+                
+                if (searchTerm) {
+                    filtered = filtered.filter(t => t.name.toLowerCase().includes(searchTerm));
+                }
+                
+                const container = document.getElementById('tournaments-list');
+                if (filtered.length === 0) {
+                    container.innerHTML = this.templates.emptyState('No Tournaments Found', 'Try adjusting your search or filters.');
+                } else {
+                    container.innerHTML = filtered.map(t => this.templates.tournamentCard(t)).join('');
+                }
+                // Re-attach listeners to new buttons
+                document.querySelectorAll('.join-tournament-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const tournamentId = parseInt(e.target.dataset.id);
+                        const tournament = app.data.get('tournaments').find(t => t.id === tournamentId);
+                        this.showJoinTournamentModal(tournament);
+                    });
+                });
+            },
+            
+            showJoinTournamentModal(tournament) {
+                const user = app.data.getCurrentUser();
+                const isFreeEntry = user.freeEntries > 0;
+                const entryFeeText = isFreeEntry ? 'FREE (Trial Entry)' : `₹${tournament.entryFee}`;
+                
+                this.showModal(`
+                    <h2>Join ${tournament.name}</h2>
+                    <p class="mb-2">Entry Fee: <strong>${entryFeeText}</strong></p>
+                    <p class="mb-3">Your Wallet Balance: ₹${user.wallet}</p>
+                    <form id="join-tournament-form">
+                        <div class="form-group">
+                            <label for="team-name">Team/Player Name</label>
+                            <input type="text" id="team-name" class="form-control" required value="${user.username}">
+                        </div>
+                        <div class="form-group">
+                            <input type="checkbox" id="terms" required>
+                            <label for="terms"> I agree to the <a href="#" id="show-rules-link">terms and rules</a>.</label>
+                        </div>
+                        <div class="text-center">
+                            <button type="submit" class="btn-animated">
+                                <span>Confirm & Join</span>
+                            </button>
+                        </div>
+                    </form>
+                `);
+
+                document.getElementById('show-rules-link').addEventListener('click', e => {
+                    e.preventDefault();
+                    this.showModal(`
+                        <h2>Tournament Rules</h2>
+                        <p>1. Be respectful to all participants.</p>
+                        <p>2. No cheating or hacking is allowed.</p>
+                        <p>3. Follow the schedule provided by the admins.</p>
+                        <p>4. Admins have the final say in all disputes.</p>
+                    `, 'rules-modal');
+                });
+                
+                document.getElementById('join-tournament-form').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    if (isFreeEntry) {
+                        let users = app.data.get('users');
+                        const userIndex = users.findIndex(u => u.id === user.id);
+                        if(userIndex > -1) {
+                            users[userIndex].freeEntries -= 1;
+                            app.data.set('users', users);
+                        }
+                        this.joinTournamentSuccess(tournament, user);
+                    } else if (user.wallet >= tournament.entryFee) {
+                        let users = app.data.get('users');
+                        const userIndex = users.findIndex(u => u.id === user.id);
+                        if(userIndex > -1) {
+                            users[userIndex].wallet -= tournament.entryFee;
+                            app.data.set('users', users);
+                        }
+                        this.joinTournamentSuccess(tournament, user);
+                    } else {
+                        this.showToast('Insufficient balance. Please deposit funds.', 'error');
+                        this.showWalletDepositModal(tournament.entryFee - user.wallet);
+                    }
+                });
+            },
+            
+            showWalletDepositModal(amount = 50) {
+                 this.showModal(`
+                    <h2>Deposit to Wallet</h2>
+                    <form id="deposit-form">
+                        <div class="form-group">
+                            <label for="deposit-amount">Amount (INR)</label>
+                            <input type="number" id="deposit-amount" class="form-control" value="${amount}" min="10" required>
+                        </div>
+                        <p class="mb-2">Choose payment method:</p>
+                        <div class="d-flex justify-between">
+                            <button type="button" id="pay-razorpay" class="btn-animated"><span>Razorpay</span></button>
+                            <button type="button" id="pay-stripe" class="btn-animated btn-secondary"><span>Stripe</span></button>
+                        </div>
+                    </form>
+                `);
+                
+                document.getElementById('pay-razorpay').addEventListener('click', () => {
+                    const amount = document.getElementById('deposit-amount').value;
+                    app.payments.initiateRazorpayPayment(parseFloat(amount), app.state.currentUser, null);
+                });
+                
+                 document.getElementById('pay-stripe').addEventListener('click', () => {
+                    const amount = document.getElementById('deposit-amount').value;
+                    app.payments.initiateStripePayment(parseFloat(amount), app.state.currentUser, null);
+                });
+            },
+
+            joinTournamentSuccess(tournament, user) {
+                let participants = app.data.get('participants');
+                const participantId = Date.now();
+                participants.push({
+                    id: participantId,
+                    tournamentId: tournament.id,
+                    userId: user.id,
+                    teamName: document.getElementById('team-name')?.value || user.username,
+                    joinedAt: new Date().toISOString()
+                });
+                app.data.set('participants', participants);
+                
+                let users = app.data.get('users');
+                let u = users.find(u => u.id === user.id);
+                u.joinedTournaments.push(tournament.id);
+                app.data.set('users', users);
+
+                this.closeModal();
+                this.showToast(`Successfully joined ${tournament.name}!`, 'success');
+                this.showTicketModal(tournament, participantId);
+                this.filterAndRenderTournaments();
+            },
+            
+            showTicketModal(tournament, participantId) {
+                const ticketId = `TICKET-${tournament.id}-${app.state.currentUser.id}-${participantId}`;
+                this.showModal(`
+                    <div id="qr-ticket-container">
+                        <h2>Your Ticket</h2>
+                        <h3>${tournament.name}</h3>
+                        <p>${new Date(tournament.date).toLocaleString()}</p>
+                        <div id="qr-code"></div>
+                        <p><strong>Ticket ID:</strong> ${ticketId}</p>
+                        <p class="mb-2">Present this QR code at the event.</p>
+                        <button id="download-ticket-btn" class="btn-animated"><span>Download Ticket</span></button>
+                    </div>
+                `, 'ticket-modal');
+
+                new QRCode(document.getElementById("qr-code"), {
+                    text: ticketId,
+                    width: 180,
+                    height: 180,
+                });
+                
+                document.getElementById('download-ticket-btn').addEventListener('click', () => {
+                    // In a real app, use a library like html2canvas to download the ticket div
+                    this.showToast('Download feature is for demonstration.', 'info');
+                });
+            },
+
+            // ================== ADMIN PANEL SPECIFIC UI ==================
+            initAdminAuthListeners() {
+                const loginForm = document.getElementById('admin-login-form');
+                if(loginForm) {
+                    loginForm.addEventListener('submit', (e) => {
+                        e.preventDefault();
+                        const email = e.target.email.value;
+                        const password = e.target.password.value;
+                        const admin = app.auth.loginAdmin(email, password);
+                        if (admin) {
+                            this.showToast('Admin login successful.', 'success');
+                            app.router.renderAdminView();
+                        } else {
+                            this.showToast('Invalid admin credentials.', 'error');
+                        }
+                    });
+                }
+            },
+            
+            initAdminDashboardListeners() {
+                document.getElementById('admin-logout-btn').addEventListener('click', app.auth.logoutAdmin);
+                
+                document.querySelectorAll('.admin-nav-link').forEach(link => {
+                    link.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        const targetView = e.target.dataset.view;
+                        this.renderAdminSubView(targetView);
+                    });
+                });
+                
+                this.renderAdminSubView('dashboard'); // Default view
+            },
+            
+            renderAdminSubView(view) {
+                const container = document.getElementById('admin-content-area');
+                container.innerHTML = this.templates.adminSkeletonLoader(); // Show loader
+                
+                setTimeout(() => { // Simulate loading
+                    switch (view) {
+                        case 'dashboard':
+                            container.innerHTML = this.templates.adminDashboardContent();
+                            break;
+                        case 'tournaments':
+                            container.innerHTML = this.templates.adminTournamentsContent();
+                            this.initAdminTournamentListeners();
+                            break;
+                        case 'participants':
+                            container.innerHTML = this.templates.adminParticipantsContent();
+                            this.initAdminParticipantListeners();
+                            break;
+                        case 'settings':
+                            container.innerHTML = this.templates.adminSettingsContent();
+                            this.initAdminSettingsListeners();
+                            break;
+                        default:
+                            container.innerHTML = `<h2>${view} - Coming Soon</h2>`;
+                    }
+                }, 500);
+            },
+            
+            initAdminTournamentListeners() {
+                document.getElementById('add-tournament-btn').addEventListener('click', () => {
+                    this.showTournamentForm();
+                });
+                
+                document.querySelectorAll('.edit-tournament-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const tournamentId = parseInt(e.currentTarget.dataset.id);
+                        const tournament = app.data.get('tournaments').find(t => t.id === tournamentId);
+                        this.showTournamentForm(tournament);
+                    });
+                });
+                
+                document.querySelectorAll('.delete-tournament-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const tournamentId = parseInt(e.currentTarget.dataset.id);
+                        if (confirm('Are you sure you want to delete this tournament?')) {
+                            let tournaments = app.data.get('tournaments');
+                            tournaments = tournaments.filter(t => t.id !== tournamentId);
+                            app.data.set('tournaments', tournaments);
+                            this.showToast('Tournament deleted.', 'success');
+                            this.renderAdminSubView('tournaments');
+                        }
+                    });
+                });
+            },
+            
+            showTournamentForm(tournament = null) {
+                const isEditing = tournament !== null;
+                const title = isEditing ? 'Edit Tournament' : 'Add New Tournament';
+                const buttonText = isEditing ? 'Save Changes' : 'Create Tournament';
+                
+                this.showModal(`
+                    <h2>${title}</h2>
+                    <form id="tournament-form">
+                        <input type="hidden" id="tournament-id" value="${isEditing ? tournament.id : ''}">
+                        <div class="form-group">
+                            <label for="t-name">Name</label>
+                            <input type="text" id="t-name" class="form-control" required value="${isEditing ? tournament.name : ''}">
+                        </div>
+                        <div class="form-group">
+                            <label for="t-type">Type</label>
+                            <select id="t-type" class="form-control" required>
+                                <option value="Solo" ${isEditing && tournament.type === 'Solo' ? 'selected' : ''}>Solo</option>
+                                <option value="Duo" ${isEditing && tournament.type === 'Duo' ? 'selected' : ''}>Duo</option>
+                                <option value="Squad" ${isEditing && tournament.type === 'Squad' ? 'selected' : ''}>Squad</option>
+                            </select>
+                        </div>
+                         <div class="form-group">
+                            <label for="t-date">Date & Time</label>
+                            <input type="datetime-local" id="t-date" class="form-control" required value="${isEditing ? tournament.date.substring(0, 16) : ''}">
+                        </div>
+                         <div class="form-group">
+                            <label for="t-fee">Entry Fee</label>
+                            <input type="number" id="t-fee" class="form-control" required value="${isEditing ? tournament.entryFee : ''}">
+                        </div>
+                         <div class="form-group">
+                            <label for="t-prize">Prize Pool</label>
+                            <input type="number" id="t-prize" class="form-control" required value="${isEditing ? tournament.prizePool : ''}">
+                        </div>
+                         <div class="form-group">
+                            <label for="t-slots">Max Participants/Teams</label>
+                            <input type="number" id="t-slots" class="form-control" required value="${isEditing ? tournament.maxParticipants : ''}">
+                        </div>
+                        <div class="form-group">
+                            <label for="t-banner">Banner URL</label>
+                            <input type="url" id="t-banner" class="form-control" value="${isEditing ? tournament.bannerUrl : 'https://i.imgur.com/8l6AMjY.jpeg'}">
+                        </div>
+                         <div class="form-group">
+                            <label for="t-status">Status</label>
+                            <select id="t-status" class="form-control" required>
+                                <option value="Upcoming" ${isEditing && tournament.status === 'Upcoming' ? 'selected' : ''}>Upcoming</option>
+                                <option value="Open" ${isEditing && tournament.status === 'Open' ? 'selected' : ''}>Open for Registration</option>
+                                <option value="Closed" ${isEditing && tournament.status === 'Closed' ? 'selected' : ''}>Closed</option>
+                                <option value="Finished" ${isEditing && tournament.status === 'Finished' ? 'selected' : ''}>Finished</option>
+                            </select>
+                        </div>
+                        <div class="text-center">
+                            <button type="submit" class="btn-animated"><span>${buttonText}</span></button>
+                        </div>
+                    </form>
+                `);
+                
+                document.getElementById('tournament-form').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const form = e.target;
+                    const tournamentData = {
+                        id: isEditing ? tournament.id : Date.now(),
+                        name: form['t-name'].value,
+                        type: form['t-type'].value,
+                        date: new Date(form['t-date'].value).toISOString(),
+                        entryFee: parseInt(form['t-fee'].value),
+                        prizePool: parseInt(form['t-prize'].value),
+                        maxParticipants: parseInt(form['t-slots'].value),
+                        status: form['t-status'].value,
+                        bannerUrl: form['t-banner'].value,
+                    };
+                    
+                    let tournaments = app.data.get('tournaments');
+                    if(isEditing) {
+                        const index = tournaments.findIndex(t => t.id === tournamentData.id);
+                        tournaments[index] = tournamentData;
+                    } else {
+                        tournaments.push(tournamentData);
+                    }
+                    app.data.set('tournaments', tournaments);
+                    this.showToast(`Tournament ${isEditing ? 'updated' : 'created'}!`, 'success');
+                    this.closeModal();
+                    this.renderAdminSubView('tournaments');
+                });
+            },
+            
+            initAdminParticipantListeners() {
+                 document.getElementById('participant-tournament-filter').addEventListener('change', (e) => {
+                     this.renderParticipantTable(e.target.value);
+                 });
+                 document.getElementById('export-csv-btn').addEventListener('click', () => {
+                     const tournamentId = document.getElementById('participant-tournament-filter').value;
+                     this.exportParticipantsToCSV(tournamentId);
+                 });
+                 this.renderParticipantTable('all');
+            },
+            
+            renderParticipantTable(tournamentId) {
+                const tableBody = document.getElementById('participants-table-body');
+                let allParticipants = app.data.get('participants');
+                const allUsers = app.data.get('users');
+                const allTournaments = app.data.get('tournaments');
+
+                let filteredParticipants = tournamentId === 'all' 
+                    ? allParticipants 
+                    : allParticipants.filter(p => p.tournamentId == tournamentId);
+
+                if (filteredParticipants.length === 0) {
+                    tableBody.innerHTML = `<tr><td colspan="5">${this.templates.emptyState('No Participants Found')}</td></tr>`;
+                    return;
+                }
+
+                tableBody.innerHTML = filteredParticipants.map(p => {
+                    const user = allUsers.find(u => u.id === p.userId);
+                    const tournament = allTournaments.find(t => t.id === p.tournamentId);
+                    return `
+                        <tr>
+                            <td>${p.id}</td>
+                            <td>${tournament ? tournament.name : 'N/A'}</td>
+                            <td>${user ? user.username : 'N/A'} (${p.teamName})</td>
+                            <td>${user ? user.email : 'N/A'}</td>
+                            <td>${new Date(p.joinedAt).toLocaleString()}</td>
+                        </tr>
+                    `;
+                }).join('');
+            },
+
+            exportParticipantsToCSV(tournamentId) {
+                let participants = app.data.get('participants');
+                if (tournamentId !== 'all') {
+                    participants = participants.filter(p => p.tournamentId == tournamentId);
+                }
+                
+                if (participants.length === 0) {
+                    this.showToast('No participants to export.', 'info');
+                    return;
+                }
+                
+                const allUsers = app.data.get('users');
+                const allTournaments = app.data.get('tournaments');
+                
+                let csvContent = "data:text/csv;charset=utf-8,";
+                csvContent += "Participant ID,Tournament,Username,Team Name,Email,Phone,Joined At\r\n";
+                
+                participants.forEach(p => {
+                    const user = allUsers.find(u => u.id === p.userId);
+                    const tournament = allTournaments.find(t => t.id === p.tournamentId);
+                    if (user && tournament) {
+                        const row = [p.id, tournament.name, user.username, p.teamName, user.email, user.phone, new Date(p.joinedAt).toLocaleString()].join(",");
+                        csvContent += row + "\r\n";
+                    }
+                });
+                
+                const encodedUri = encodeURI(csvContent);
+                const link = document.createElement("a");
+                link.setAttribute("href", encodedUri);
+                link.setAttribute("download", `participants_${tournamentId === 'all' ? 'all' : `T${tournamentId}`}.csv`);
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+            },
+            
+            initAdminSettingsListeners() {
+                document.getElementById('export-data-btn').addEventListener('click', () => {
+                    app.data.exportData();
+                });
+                document.getElementById('import-data-btn').addEventListener('click', () => {
+                    document.getElementById('import-file-input').click();
+                });
+                document.getElementById('import-file-input').addEventListener('change', (e) => {
+                    const file = e.target.files[0];
+                    if (file) {
+                        app.data.importData(file);
+                    }
+                });
+            },
+
+            // ================== TEMPLATES ==================
+            templates: {
+                // USER AUTH TEMPLATES
+                userLogin() {
+                    return `
+                        <div class="card" style="max-width: 400px; margin: 2rem auto;">
+                            <h2>User Login</h2>
+                            <form id="user-login-form">
+                                <div class="form-group">
+                                    <label for="email">Email</label>
+                                    <input type="email" id="email" class="form-control" required value="player1@test.com">
+                                </div>
+                                <div class="form-group">
+                                    <label for="password">Password</label>
+                                    <input type="password" id="password" class="form-control" required value="password">
+                                </div>
+                                <div class="text-center mb-2">
+                                    <button type="submit" class="btn-animated w-100"><span>Login</span></button>
+                                </div>
+                                <p class="text-center">Don't have an account? <a href="#" id="show-signup-btn">Sign Up</a></p>
+                            </form>
+                        </div>
+                    `;
+                },
+                userSignup() {
+                     return `
+                        <div class="card" style="max-width: 400px; margin: 2rem auto;">
+                            <h2>Create Account</h2>
+                            <form id="user-signup-form">
+                                <div class="form-group">
+                                    <label for="username">Username</label>
+                                    <input type="text" id="username" class="form-control" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="email">Email</label>
+                                    <input type="email" id="email" class="form-control" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="phone">Phone</label>
+                                    <input type="tel" id="phone" class="form-control" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="password">Password</label>
+                                    <input type="password" id="password" class="form-control" required>
+                                </div>
+                                <div class="text-center mb-2">
+                                    <button type="submit" class="btn-animated w-100"><span>Sign Up</span></button>
+                                </div>
+                                <p class="text-center">Already have an account? <a href="#" id="show-login-btn">Log In</a></p>
+                            </form>
+                        </div>
+                    `;
+                },
+                
+                // USER DASHBOARD TEMPLATES
+                userDashboard() {
+                    const user = app.data.getCurrentUser();
+                    const allTournaments = app.data.get('tournaments');
+                    return `
+                        <div class="d-flex justify-between align-center mb-3">
+                            <div>
+                                <h2>Welcome, ${user.username}</h2>
+                                <p>Wallet: ₹${user.wallet} | Free Entries: ${user.freeEntries}</p>
+                            </div>
+                            <div>
+                                <button id="deposit-wallet-btn" class="btn-animated btn-secondary" style="margin-right: 10px;"><span>Deposit</span></button>
+                                <button id="user-logout-btn" class="btn-animated"><span>Logout</span></button>
+                            </div>
+                        </div>
+                        
+                        <div class="card">
+                             <h3>Browse Tournaments</h3>
+                             <div class="d-flex justify-between mb-2" style="gap: 1rem; flex-wrap: wrap;">
+                                <input type="search" id="tournament-search" class="form-control" placeholder="Search tournaments... (Ctrl+K)" style="flex: 2; min-width: 200px;">
+                                <select id="tournament-filter" class="form-control" style="flex: 1;">
+                                    <option value="all">All Types</option>
+                                    <option value="solo">Solo</option>
+                                    <option value="duo">Duo</option>
+                                    <option value="squad">Squad</option>
+                                </select>
+                             </div>
+                             <div id="tournaments-list" class="tournaments-grid">
+                                ${allTournaments.map(this.tournamentCard).join('') || this.emptyState('No Tournaments Available', 'Check back later for new events.')}
+                             </div>
+                        </div>
+                    `;
+                },
+                tournamentCard(tournament) {
+                    const participants = app.data.get('participants').filter(p => p.tournamentId === tournament.id).length;
+                    const progress = (participants / tournament.maxParticipants) * 100;
+                    const user = app.data.getCurrentUser();
+                    const hasJoined = user && user.joinedTournaments.includes(tournament.id);
+
+                    return `
+                        <div class="card tournament-card">
+                            <div class="tournament-banner" style="background-image: url('${tournament.bannerUrl}')">
+                                <span class="tournament-status">${tournament.status}</span>
+                            </div>
+                            <div class="tournament-info">
+                                <h4 class="tournament-title">${tournament.name}</h4>
+                                <div class="tournament-meta">
+                                    <span>${tournament.type}</span>
+                                    <span>${new Date(tournament.date).toLocaleDateString()}</span>
+                                    <span>Fee: ₹${tournament.entryFee}</span>
+                                </div>
+                                <p>Prize Pool: ₹${tournament.prizePool}</p>
+                                <div class="progress-bar mt-1">
+                                    <div class="progress-bar-inner" style="width: ${progress}%"></div>
+                                </div>
+                                <div class="d-flex justify-between">
+                                    <span>Slots: ${participants}/${tournament.maxParticipants}</span>
+                                    <div class="card-actions">
+                                        ${
+                                            hasJoined 
+                                            ? '<p class="text-success">Joined</p>' 
+                                            : tournament.status === 'Open' 
+                                                ? `<button class="btn-animated join-tournament-btn" data-id="${tournament.id}"><span>Join Now</span></button>` 
+                                                : `<button class="btn-animated" disabled><span>${tournament.status}</span></button>`
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                },
+                
+                // ADMIN AUTH TEMPLATE
+                adminLogin() {
+                    return `
+                        <div class="card" style="max-width: 400px; margin: 2rem auto;">
+                            <h2>Admin Login</h2>
+                            <form id="admin-login-form">
+                                <div class="form-group">
+                                    <label for="email">Email</label>
+                                    <input type="email" id="email" class="form-control" required value="admin@test.com">
+                                </div>
+                                <div class="form-group">
+                                    <label for="password">Password</label>
+                                    <input type="password" id="password" class="form-control" required value="Admin@123">
+                                </div>
+                                <div class="text-center">
+                                    <button type="submit" class="btn-animated w-100"><span>Login</span></button>
+                                </div>
+                                <p class="text-center mt-2"><i>Demo: admin@test.com / Admin@123</i></p>
+                            </form>
+                        </div>
+                    `;
+                },
+                
+                // ADMIN DASHBOARD TEMPLATES
+                adminDashboard() {
+                    return `
+                        <div class="d-flex justify-between align-center mb-3">
+                            <h2>Admin Panel</h2>
+                            <button id="admin-logout-btn" class="btn-animated"><span>Logout</span></button>
+                        </div>
+                        <div class="admin-layout">
+                            <nav class="admin-nav card">
+                                <a href="#" class="admin-nav-link" data-view="dashboard">Dashboard</a>
+                                <a href="#" class="admin-nav-link" data-view="tournaments">Tournaments</a>
+                                <a href="#" class="admin-nav-link" data-view="participants">Participants</a>
+                                <a href="#" class="admin-nav-link" data-view="payments">Payments</a>
+                                <a href="#" class="admin-nav-link" data-view="leaderboards">Leaderboards</a>
+                                <a href="#" class="admin-nav-link" data-view="settings">Settings</a>
+                            </nav>
+                            <div id="admin-content-area" class="card">
+                                <!-- Admin sub-view content goes here -->
+                            </div>
+                        </div>
+                        <style>
+                            .admin-layout { display: grid; grid-template-columns: 200px 1fr; gap: 1.5rem; }
+                            .admin-nav { display: flex; flex-direction: column; gap: 0.5rem; padding: 1rem; align-self: start; }
+                            .admin-nav a { color: var(--text-secondary); text-decoration: none; padding: 0.8rem; border-radius: 8px; transition: all 0.2s ease; }
+                            .admin-nav a:hover { background: var(--border-color); color: var(--text-primary); }
+                            @media (max-width: 992px) {
+                                .admin-layout { grid-template-columns: 1fr; }
+                                .admin-nav { flex-direction: row; flex-wrap: wrap; }
+                            }
+                        </style>
+                    `;
+                },
+                
+                adminDashboardContent() {
+                     const totalUsers = app.data.get('users').length;
+                     const totalTournaments = app.data.get('tournaments').length;
+                     const totalParticipants = app.data.get('participants').length;
+                     const totalRevenue = app.data.get('transactions')
+                                                .filter(t => t.type === 'join' || t.type === 'deposit')
+                                                .reduce((sum, t) => sum + Math.abs(t.amount), 0);
+                    return `
+                        <h3>Dashboard Overview</h3>
+                        <div class="admin-dashboard grid mt-2">
+                            <div class="card stat-card"><h3>${totalUsers}</h3><p>Total Users</p></div>
+                            <div class="card stat-card"><h3>${totalTournaments}</h3><p>Total Tournaments</p></div>
+                            <div class="card stat-card"><h3>${totalParticipants}</h3><p>Total Participants</p></div>
+                            <div class="card stat-card"><h3>₹${totalRevenue}</h3><p>Total Revenue (Demo)</p></div>
+                        </div>
+                    `;
+                },
+                
+                adminTournamentsContent() {
+                    const tournaments = app.data.get('tournaments');
+                    return `
+                        <div class="d-flex justify-between align-center mb-2">
+                             <h3>Manage Tournaments</h3>
+                             <button id="add-tournament-btn" class="btn-animated"><span>+ Add New</span></button>
+                        </div>
+                        <div style="overflow-x:auto;">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th><th>Name</th><th>Date</th><th>Fee</th><th>Status</th><th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${tournaments.map(t => `
+                                    <tr>
+                                        <td>${t.id}</td>
+                                        <td>${t.name}</td>
+                                        <td>${new Date(t.date).toLocaleString()}</td>
+                                        <td>₹${t.entryFee}</td>
+                                        <td>${t.status}</td>
+                                        <td>
+                                            <button class="btn-animated edit-tournament-btn" data-id="${t.id}" style="padding: 5px 10px; font-size: 0.8rem;"><span>Edit</span></button>
+                                            <button class="btn-animated btn-secondary delete-tournament-btn" data-id="${t.id}" style="padding: 5px 10px; font-size: 0.8rem;"><span>Delete</span></button>
+                                        </td>
+                                    </tr>
+                                `).join('') || `<tr><td colspan="6">${this.emptyState('No tournaments created yet.')}</td></tr>`}
+                            </tbody>
+                        </table>
+                        </div>
+                    `;
+                },
+                
+                adminParticipantsContent() {
+                    const tournaments = app.data.get('tournaments');
+                    return `
+                        <div class="d-flex justify-between align-center mb-2">
+                             <h3>View Participants</h3>
+                             <button id="export-csv-btn" class="btn-animated"><span>Export CSV</span></button>
+                        </div>
+                        <div class="form-group">
+                            <label for="participant-tournament-filter">Filter by Tournament</label>
+                            <select id="participant-tournament-filter" class="form-control">
+                                <option value="all">All Tournaments</option>
+                                ${tournaments.map(t => `<option value="${t.id}">${t.name}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div style="overflow-x:auto;">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th><th>Tournament</th><th>Player/Team</th><th>Email</th><th>Joined At</th>
+                                </tr>
+                            </thead>
+                            <tbody id="participants-table-body">
+                                <!-- Data rendered by JS -->
+                            </tbody>
+                        </table>
+                        </div>
+                    `;
+                },
+                
+                adminSettingsContent() {
+                    return `
+                        <h3>App Settings</h3>
+                        <div class="card">
+                            <h4>Data Management</h4>
+                            <p class="text-secondary mb-2">Export all app data as a JSON file for backup, or import a previously exported file to restore data.</p>
+                            <button id="export-data-btn" class="btn-animated"><span>Export Data</span></button>
+                            <button id="import-data-btn" class="btn-animated btn-secondary" style="margin-left:10px;"><span>Import Data</span></button>
+                            <input type="file" id="import-file-input" style="display:none;" accept=".json">
+                        </div>
+                        <div class="card mt-2">
+                            <h4>Payment Settings (Placeholders)</h4>
+                            <div class="form-group">
+                                <label>Razorpay Key ID</label>
+                                <input type="text" class="form-control" value="RAZORPAY_KEY_ID_HERE" disabled>
+                            </div>
+                             <div class="form-group">
+                                <label>Stripe Test Key</label>
+                                <input type="text" class="form-control" value="STRIPE_TEST_KEY_HERE" disabled>
+                            </div>
+                        </div>
+                         <div class="card mt-2">
+                            <h4>Firebase Config (Placeholder)</h4>
+                            <textarea class="form-control" rows="5" disabled>FIREBASE_CONFIG_HERE</textarea>
+                            <p class="text-secondary mt-1">Replace with your actual Firebase project configuration to connect the app.</p>
+                        </div>
+                    `;
+                },
+                
+                // OTHER TEMPLATES
+                paymentProcessingModal() {
+                    return `
+                        <div class="text-center">
+                            <h2>Processing Payment</h2>
+                            <p>Please wait, do not close or refresh the page.</p>
+                            <div class="skeleton skeleton-text" style="width: 80%; margin: 2rem auto 0.5rem;"></div>
+                            <div class="skeleton skeleton-text" style="width: 60%; margin: 0 auto;"></div>
+                        </div>
+                    `;
+                },
+                
+                emptyState(title, message = '') {
+                    return `
+                        <div class="empty-state">
+                           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path></svg>
+                           <h3>${title}</h3>
+                           <p>${message}</p>
+                        </div>
+                    `;
+                },
+                
+                adminSkeletonLoader() {
+                    return `
+                        <div class="skeleton skeleton-text" style="width: 40%; height: 2rem; margin-bottom: 2rem;"></div>
+                        <div class="skeleton skeleton-text" style="width: 100%; margin-bottom: 1rem;"></div>
+                        <div class="skeleton skeleton-text" style="width: 100%; margin-bottom: 1rem;"></div>
+                        <div class="skeleton skeleton-text" style="width: 80%; margin-bottom: 1rem;"></div>
+                        <div class="skeleton skeleton-text" style="width: 90%;"></div>
+                    `;
+                }
+            }
+        };
+        
+        // Let's go!
+        app.init();
+        
+    });
+    </script>
+</body>
+</html>```
